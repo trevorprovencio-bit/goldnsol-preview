@@ -411,3 +411,13 @@ summary::-webkit-details-marker{display:none}
   .footer__legal a{padding-block:9px}
 }
 .search-form input::-webkit-search-cancel-button{display:none}
+
+/* Parallax: the photo is taller than its frame, and theme.js drifts it while scrolling. */
+@media (prefers-reduced-motion:no-preference){
+  body[data-parallax=soft]{--drift:8%}
+  body[data-parallax=medium]{--drift:15%}
+  :is([data-parallax=soft],[data-parallax=medium]) :is(.hero__media,.feature__media,.article__media){overflow:hidden}
+  :is([data-parallax=soft],[data-parallax=medium]) :is(.hero__media,.feature__media,.article__media)>.media{position:absolute;left:0;top:calc(var(--drift)*-1);height:calc(100% + var(--drift)*2);max-width:none}
+  .is-drifting>.media{will-change:transform}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:759px){body[data-parallax=medium]{--drift:10%}body[data-parallax=soft]{--drift:6%}}

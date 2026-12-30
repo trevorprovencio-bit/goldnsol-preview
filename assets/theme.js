@@ -242,6 +242,36 @@
   document.addEventListener('change', (e) => { if (e.target.matches('[data-submit]')) e.target.form.submit(); });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-print]')) print(); });
 
+  /* Parallax on the largest photos */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  if (['soft', 'medium'].includes(body.dataset.parallax) && 'IntersectionObserver' in window) {
+    const near = new Set();
+    let queued = false;
+    const drift = () => {
+      queued = false;
+      near.forEach((frame) => {
+        const photo = $('.media', frame);
+        if (!photo) return;
+        if (calm.matches) { photo.style.transform = ''; return; }
+        const box = frame.getBoundingClientRect();
+        const room = (photo.offsetHeight - box.height) / 2;
+        const at = (box.top + box.height / 2 - innerHeight / 2) / ((innerHeight + box.height) / 2);
+        photo.style.transform = `translate3d(0,${(-Math.max(-1, Math.min(1, at)) * room).toFixed(1)}px,0)`;
+      });
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(drift); } };
+    const watcher = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => { near[isIntersecting ? 'add' : 'delete'](target); target.classList.toggle('is-drifting', isIntersecting); });
+      queue();
+    }, { rootMargin: '20% 0px' });
+    const watch = (root) => $$('.hero__media,.feature__media,.article__media', root).forEach((n) => watcher.observe(n));
+    watch(document);
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    calm.addEventListener('change', queue);
+    document.addEventListener('shopify:section:load', (e) => watch(e.target));
+  }
+
   /* Theme editor: open the bag when its section is selected */
   document.addEventListener('shopify:section:select', (e) => { if ($('#bag', e.target)) open('bag'); });
   document.addEventListener('shopify:section:deselect', (e) => { const bag = $('#bag', e.target); if (bag) bag.close(); });
